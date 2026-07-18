@@ -42,6 +42,7 @@ tags: [tag1, tag2]
 - ステータス変更のたびに `~/.claude/kuromi-post/feedback_log.md` へ自動追記
 - 「🔄 プロファイル更新」: feedback_logをclaudeでprofile.mdに焼き込み（前版は.bak退避、ログはクリア）
 - プロファイル原本: デスクトップの `takataka_profile_1.md` から2026-07-18にコピー。以後は `~/.claude/kuromi-post/profile.md` がマスター
+- モデル/エフォート設定は `~/.claude/kuromi-post/config.json`（`{"model": "...", "effort": "..."}`）。call_claude と weekly_post.py が読んで `--model` / `--effort` を付与。空文字ならフラグ省略（CLIデフォルト）。UIは⚙️設定と相談画面の両方から変更可
 
 ## ビルド
 

@@ -75,14 +75,18 @@ def main() -> int:
 {digest()}
 """
 
-    model = ""
+    model, effort = "", ""
     try:
-        model = json.loads((DATA / "config.json").read_text()).get("model", "")
+        cfg = json.loads((DATA / "config.json").read_text())
+        model = cfg.get("model", "")
+        effort = cfg.get("effort", "")
     except (OSError, json.JSONDecodeError):
         pass
     claude_args = [str(CLAUDE), "-p", "--output-format", "text"]
     if model:
         claude_args += ["--model", model]
+    if effort:
+        claude_args += ["--effort", effort]
 
     items = None
     for attempt in range(2):

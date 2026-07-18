@@ -192,13 +192,31 @@ fn config_path() -> Result<PathBuf, String> {
     Ok(data_root()?.join("config.json"))
 }
 
-fn read_model() -> String {
+fn read_config_str(key: &str) -> String {
     config_path()
         .ok()
         .and_then(|p| fs::read_to_string(p).ok())
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v.get("model").and_then(|m| m.as_str()).map(String::from))
+        .and_then(|v| v.get(key).and_then(|m| m.as_str()).map(String::from))
         .unwrap_or_default()
+}
+
+fn write_config_str(key: &str, value: &str) -> Result<(), String> {
+    let path = config_path()?;
+    let mut v: serde_json::Value = fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    v[key] = serde_json::Value::String(value.to_string());
+    fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).map_err(|e| e.to_string())
+}
+
+fn read_model() -> String {
+    read_config_str("model")
+}
+
+fn read_effort() -> String {
+    read_config_str("effort")
 }
 
 #[tauri::command]
@@ -208,13 +226,17 @@ fn get_model() -> Result<String, String> {
 
 #[tauri::command]
 fn set_model(model: String) -> Result<(), String> {
-    let path = config_path()?;
-    let mut v: serde_json::Value = fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_else(|| serde_json::json!({}));
-    v["model"] = serde_json::Value::String(model);
-    fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).map_err(|e| e.to_string())
+    write_config_str("model", &model)
+}
+
+#[tauri::command]
+fn get_effort() -> Result<String, String> {
+    Ok(read_effort())
+}
+
+#[tauri::command]
+fn set_effort(effort: String) -> Result<(), String> {
+    write_config_str("effort", &effort)
 }
 
 /// claude CLI をヘッドレスで1回呼ぶ（プロンプトはstdin、応答はstdout）
@@ -225,6 +247,11 @@ fn call_claude(prompt: &str) -> Result<String, String> {
     if !model.is_empty() {
         args.push("--model".into());
         args.push(model);
+    }
+    let effort = read_effort();
+    if !effort.is_empty() {
+        args.push("--effort".into());
+        args.push(effort);
     }
     let mut child = Command::new(&bin)
         .args(&args)
@@ -484,7 +511,9 @@ pub fn run() {
             get_profile,
             update_profile,
             get_model,
-            set_model
+            set_model,
+            get_effort,
+            set_effort
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

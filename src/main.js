@@ -365,6 +365,17 @@ $("#model-select").onchange = (e) => changeModel(e.target.value);
 askModelSel.onchange = (e) => changeModel(e.target.value);
 loadModel();
 
+// ── エフォート（がんばり度）切り替え ──────────────────────────
+async function loadEffort() {
+  try {
+    $("#effort-select").value = await invoke("get_effort");
+  } catch {}
+}
+$("#effort-select").onchange = async (e) => {
+  await invoke("set_effort", { effort: e.target.value });
+};
+loadEffort();
+
 // ── プロファイル ──────────────────────────
 $("#profile-btn").onclick = async () => {
   try {
