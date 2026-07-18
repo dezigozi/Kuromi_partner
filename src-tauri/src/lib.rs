@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Proposal {
@@ -134,10 +136,17 @@ fn save_proposal(proposal: Proposal) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn set_status(id: String, status: String) -> Result<(), String> {
+fn set_status(id: String, status: String, today: String) -> Result<(), String> {
     let path = proposal_path(&id)?;
     let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let (fields, body) = split_frontmatter(&text);
+    append_feedback_log(&format!(
+        "- {} 「{}」({}) → {}",
+        today,
+        get(&fields, "title"),
+        get(&fields, "category"),
+        status
+    ));
     let p = Proposal {
         id,
         title: get(&fields, "title").to_string(),
@@ -155,6 +164,237 @@ fn set_status(id: String, status: String) -> Result<(), String> {
 fn delete_proposal(id: String) -> Result<(), String> {
     let path = proposal_path(&id)?;
     fs::remove_file(&path).map_err(|e| e.to_string())
+}
+
+fn data_root() -> Result<PathBuf, String> {
+    let home = dirs::home_dir().ok_or("home dir not found")?;
+    let dir = home.join(".claude/kuromi-post");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+fn claude_bin() -> Result<PathBuf, String> {
+    let home = dirs::home_dir().ok_or("home dir not found")?;
+    for cand in [
+        home.join(".local/bin/claude"),
+        home.join(".claude/local/claude"),
+        PathBuf::from("/opt/homebrew/bin/claude"),
+        PathBuf::from("/usr/local/bin/claude"),
+    ] {
+        if cand.exists() {
+            return Ok(cand);
+        }
+    }
+    Err("claude CLIが見つかりませんでした".into())
+}
+
+/// claude CLI をヘッドレスで1回呼ぶ（プロンプトはstdin、応答はstdout）
+fn call_claude(prompt: &str) -> Result<String, String> {
+    let bin = claude_bin()?;
+    let mut child = Command::new(&bin)
+        .args(["-p", "--output-format", "text"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("claude CLIの起動に失敗: {e}"))?;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(prompt.as_bytes())
+        .map_err(|e| format!("claude CLIへの入力に失敗: {e}"))?;
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("claude CLIの実行に失敗: {e}"))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "claude CLIが失敗しました: {}",
+            err.chars().take(300).collect::<String>()
+        ));
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() {
+        return Err("claudeの応答が空でした".into());
+    }
+    Ok(text)
+}
+
+fn read_profile() -> String {
+    data_root()
+        .ok()
+        .and_then(|d| fs::read_to_string(d.join("profile.md")).ok())
+        .unwrap_or_else(|| "（プロファイル未設定）".into())
+}
+
+fn proposals_digest() -> String {
+    let mut lines = Vec::new();
+    if let Ok(list) = list_proposals() {
+        for p in list {
+            lines.push(format!("- [{}] {}（{}）", p.status, p.title, p.category));
+        }
+    }
+    lines.join("\n")
+}
+
+fn append_feedback_log(line: &str) {
+    if let Ok(root) = data_root() {
+        if let Ok(mut f) = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(root.join("feedback_log.md"))
+        {
+            let _ = writeln!(f, "{line}");
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct NewProposal {
+    title: String,
+    category: String,
+    #[serde(default)]
+    tags: Vec<String>,
+    body: String,
+}
+
+#[derive(Serialize)]
+pub struct AskResult {
+    pub answer: String,
+    pub saved: usize,
+}
+
+const PROPOSAL_MARK_START: &str = "<<<PROPOSALS";
+const PROPOSAL_MARK_END: &str = "PROPOSALS>>>";
+
+fn slugify(title: &str, today: &str, idx: usize) -> String {
+    let slug: String = title
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+        .collect::<String>()
+        .trim_matches('-')
+        .chars()
+        .take(40)
+        .collect();
+    format!("{}-{}-{}", today, if slug.is_empty() { "proposal".into() } else { slug }, idx)
+}
+
+#[tauri::command]
+async fn ask_kuromi(input: String, today: String) -> Result<AskResult, String> {
+    let profile = read_profile();
+    let digest = proposals_digest();
+    let prompt = format!(
+        r#"あなたは「くろみ」。たかたかの強力なパートナーAI。関西弁・ポジティブ100%の元気な女の子のトーン、一人称は「わたし」。
+
+以下はたかたかの詳細プロファイルや。これを踏まえて、たかたかからの入力（記事・質問・相談なんでも）に答えて。
+記事が貼られたら「たかたかは次こうしたらええで」という視点で読み解く。提案できるものがあれば具体的に提案する。
+たかたかが思いつかへんような意外性のある提案も歓迎。ただし提案には必ず「なぜたかたかに合うか」の橋渡しを添えること。
+
+## たかたかプロファイル
+{profile}
+
+## これまでの提案と選別結果（重複提案を避けること。「大好き」の傾向を学び「合わんかった」の轍を踏まない）
+{digest}
+
+## 出力ルール
+1. まず普通に回答する（Markdown可、太字は**で）
+2. 具体的な提案（漫画・映画・本・料理・おでかけ・アプリ案・仕事ネタ等）が回答に含まれる場合、回答の最後に次の形式のJSONブロックを付ける。提案がなければ付けない:
+{start}
+[{{"title":"提案名","category":"漫画|映画・ドラマ|本|料理|おでかけ|アプリ・開発|仕事|その他","tags":["タグ"],"body":"提案の説明（なぜたかたかに合うかの橋渡し込み）"}}]
+{end}
+
+## たかたかからの入力
+{input}"#,
+        profile = profile,
+        digest = digest,
+        start = PROPOSAL_MARK_START,
+        end = PROPOSAL_MARK_END,
+        input = input
+    );
+
+    let raw = tauri::async_runtime::spawn_blocking(move || call_claude(&prompt))
+        .await
+        .map_err(|e| e.to_string())??;
+
+    // 提案JSONブロックを抽出して保存し、表示用テキストからは除去する
+    let mut answer = raw.clone();
+    let mut saved = 0usize;
+    if let (Some(s), Some(e)) = (raw.find(PROPOSAL_MARK_START), raw.rfind(PROPOSAL_MARK_END)) {
+        if e > s {
+            let json_str = raw[s + PROPOSAL_MARK_START.len()..e].trim();
+            let json_str = json_str
+                .trim_matches('`')
+                .trim()
+                .strip_prefix("json")
+                .unwrap_or(json_str.trim_matches('`').trim())
+                .trim();
+            if let Ok(items) = serde_json::from_str::<Vec<NewProposal>>(json_str) {
+                for (i, np) in items.iter().enumerate() {
+                    let p = Proposal {
+                        id: slugify(&np.title, &today, i),
+                        title: np.title.clone(),
+                        category: np.category.clone(),
+                        status: "未着手".into(),
+                        date: today.clone(),
+                        source: "くろみポスト相談".into(),
+                        tags: np.tags.clone(),
+                        body: np.body.clone(),
+                    };
+                    if write_proposal_file(&p).is_ok() {
+                        saved += 1;
+                    }
+                }
+            }
+            answer = format!("{}{}", &raw[..s], &raw[e + PROPOSAL_MARK_END.len()..])
+                .trim()
+                .to_string();
+        }
+    }
+    Ok(AskResult { answer, saved })
+}
+
+#[tauri::command]
+fn get_profile() -> Result<String, String> {
+    Ok(read_profile())
+}
+
+#[tauri::command]
+async fn update_profile(today: String) -> Result<String, String> {
+    let root = data_root()?;
+    let log_path = root.join("feedback_log.md");
+    let log = fs::read_to_string(&log_path).unwrap_or_default();
+    if log.trim().is_empty() {
+        return Err("フィードバックログが空やで。選別（ステータス変更）が溜まってから更新してな".into());
+    }
+    let profile = read_profile();
+    let prompt = format!(
+        r#"以下は「たかたかプロファイル」と、その後に溜まった選別フィードバックログや。
+ログの内容をプロファイルの適切なセクション（好み・傾向・選別履歴）に反映して、プロファイル全文を更新して出力して。
+
+ルール:
+- 出力は更新後のプロファイルMarkdown全文のみ。前置き・後書き・コードフェンス禁止
+- 既存の情報は消さず、矛盾が出たら新しい情報を優先して古い記述を修正
+- 冒頭メタ情報の更新日を {today} にする
+- 「選別履歴からわかった傾向」のような分析も適宜追記してよい
+
+## 現在のプロファイル
+{profile}
+
+## 選別フィードバックログ
+{log}"#
+    );
+    let updated = tauri::async_runtime::spawn_blocking(move || call_claude(&prompt))
+        .await
+        .map_err(|e| e.to_string())??;
+    if updated.len() < profile.len() / 2 {
+        return Err("更新結果が短すぎるため反映を中止したで（元プロファイルは無事）".into());
+    }
+    let profile_path = root.join("profile.md");
+    let _ = fs::copy(&profile_path, root.join("profile.md.bak"));
+    fs::write(&profile_path, format!("{}\n", updated.trim())).map_err(|e| e.to_string())?;
+    fs::write(&log_path, "").map_err(|e| e.to_string())?;
+    Ok("プロファイルを更新したで！（前版はprofile.md.bakに退避）".into())
 }
 
 #[tauri::command]
@@ -204,7 +444,10 @@ pub fn run() {
             save_proposal,
             set_status,
             delete_proposal,
-            list_memories
+            list_memories,
+            ask_kuromi,
+            get_profile,
+            update_profile
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

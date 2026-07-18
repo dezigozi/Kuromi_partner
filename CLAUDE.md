@@ -33,6 +33,15 @@ tags: [tag1, tag2]
 上記形式で `~/.claude/kuromi-post/proposals/` にファイルを保存すること。
 たかたかが試した結果を聞いたら status を更新すること。
 
+## くろみに相談（claude CLI連携）
+
+- 「💬 くろみに相談」: 入力（記事・質問）→ claude CLIヘッドレス呼び出し（`~/.local/bin/claude -p --output-format text`、プロンプトはstdin）
+- プロンプトには `~/.claude/kuromi-post/profile.md`（たかたかプロファイル）＋全提案の選別ダイジェストを同梱
+- 応答末尾の `<<<PROPOSALS [JSON] PROPOSALS>>>` ブロックをRustが抽出 → 提案ファイルとして自動投函（source: くろみポスト相談）
+- ステータス変更のたびに `~/.claude/kuromi-post/feedback_log.md` へ自動追記
+- 「🔄 プロファイル更新」: feedback_logをclaudeでprofile.mdに焼き込み（前版は.bak退避、ログはクリア）
+- プロファイル原本: デスクトップの `takataka_profile_1.md` から2026-07-18にコピー。以後は `~/.claude/kuromi-post/profile.md` がマスター
+
 ## ビルド
 
 ```bash

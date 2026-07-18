@@ -127,7 +127,7 @@ function openDetail(id) {
     chip.className = "chip" + (p.status === s ? " active" : "");
     chip.textContent = s;
     chip.onclick = async () => {
-      await invoke("set_status", { id, status: s });
+      await invoke("set_status", { id, status: s, today: todayStr() });
       await reload();
       openDetail(id);
     };
@@ -181,6 +181,66 @@ $("#save-btn").onclick = async () => {
   });
   $("#add-modal").classList.add("hidden");
   await reload();
+};
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ── くろみに相談 ──────────────────────────
+$("#ask-btn").onclick = () => {
+  $("#ask-modal").classList.remove("hidden");
+  $("#ask-input").focus();
+};
+
+$("#ask-send").onclick = async () => {
+  const input = $("#ask-input").value.trim();
+  if (!input) { alert("なんか書いてな！"); return; }
+  const btn = $("#ask-send");
+  const status = $("#ask-status");
+  btn.disabled = true;
+  status.textContent = "くろみが考え中…🤔（1〜2分かかることあるで）";
+  $("#ask-answer").classList.add("hidden");
+  try {
+    const res = await invoke("ask_kuromi", { input, today: todayStr() });
+    $("#ask-answer").innerHTML = mdLite(res.answer);
+    $("#ask-answer").classList.remove("hidden");
+    status.textContent = res.saved > 0 ? `📮 提案${res.saved}件をポストに投函したで！` : "";
+    if (res.saved > 0) await reload();
+  } catch (e) {
+    status.textContent = "";
+    alert("エラー: " + e);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// ── プロファイル ──────────────────────────
+$("#profile-btn").onclick = async () => {
+  try {
+    const text = await invoke("get_profile");
+    $("#profile-body").innerHTML = mdLite(text);
+    $("#profile-modal").classList.remove("hidden");
+  } catch (e) {
+    alert("エラー: " + e);
+  }
+};
+
+$("#profile-update-btn").onclick = async () => {
+  if (!confirm("選別フィードバックをプロファイルに焼き込む？（claudeを1回呼ぶで）")) return;
+  const btn = $("#profile-update-btn");
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "🔄 更新中…";
+  try {
+    const msg = await invoke("update_profile", { today: todayStr() });
+    alert(msg);
+  } catch (e) {
+    alert(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
 };
 
 // ── メモリモーダル ──────────────────────────
