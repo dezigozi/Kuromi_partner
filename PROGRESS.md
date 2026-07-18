@@ -5,6 +5,7 @@
   - v2: くろみに相談（claude CLI連携・提案自動投函・プロファイル焼き込み）
   - v3: くろみちゃんキャラ（上部お散歩＋相談で口パク）
   - v4: 週刊くろみ便（毎週金曜19:00にlaunchdで3件自動投函＋Mac通知）
+  - v6: エフォート切替(low〜max)／課金・使用量の最新情報チェック(WebSearch)／ChatGPT(Codex)バックエンド切替(claude別枠課金の避難先、config.jsonのbackend)
   - v5: 新着ステータス／済みフィルタ（大好き・合わんかったはダッシュボード非表示、✅済みチップで閲覧）／モデル切替（⚙️設定と相談画面、config.json共有）
 - モデルはたかたかがUIからソネットに変更済み（config.json: sonnet）。オーパス/デフォルト/ソネット/ハイクから選べる
 - /Applications配置・ポータル登録・GitHub push（dezigozi/Kuromi_partner）すべて最新
