@@ -376,6 +376,26 @@ $("#effort-select").onchange = async (e) => {
 };
 loadEffort();
 
+// ── 課金・使用量の最新情報 ──────────────────────────
+async function runNewsCheck() {
+  const body = $("#news-body");
+  body.innerHTML = '<p class="hint">くろみがWebを調べとるで…🔍（30秒〜1分くらいかかるで）</p>';
+  try {
+    const res = await invoke("check_billing_news", { today: todayStr() });
+    body.innerHTML = mdLite(res) +
+      '<div style="margin-top:16px"><button class="ghost" data-news-recheck>🔄 もう一回調べる</button></div>';
+  } catch (e) {
+    body.innerHTML = '<p class="hint">ごめん、調べるの失敗してもうた…🙏<br>' + esc(String(e)) +
+      '</p><button class="primary" data-news-recheck>🔍 もう一回試す</button>';
+  }
+}
+$("#news-btn").onclick = () => $("#news-modal").classList.remove("hidden");
+$("#news-body").addEventListener("click", (e) => {
+  if (e.target.id === "news-check" || e.target.hasAttribute("data-news-recheck")) {
+    runNewsCheck();
+  }
+});
+
 // ── プロファイル ──────────────────────────
 $("#profile-btn").onclick = async () => {
   try {

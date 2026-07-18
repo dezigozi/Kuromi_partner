@@ -18,6 +18,8 @@
         <button id="profile-update-btn">🔄 プロファイル更新</button>
         <button id="memory-btn">🧠 くろみのメモリ</button>
         <div class="menu-divider"></div>
+        <button id="news-btn">📰 課金・使用量の最新情報</button>
+        <div class="menu-divider"></div>
         <label class="menu-label">🤖 くろみの頭脳（モデル）
           <select id="model-select">
             <option value="opus">オーパス（Opus 4.8）</option>
@@ -117,6 +119,20 @@
         <button id="ask-send" class="primary">くろみに聞く</button>
       </div>
       <div id="ask-answer" class="md-body hidden"></div>
+    </div>
+  </div>
+
+  <!-- 最新情報モーダル -->
+  <div id="news-modal" class="modal hidden">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <h2>📰 課金・使用量の最新情報</h2>
+        <button class="close-btn" data-close>×</button>
+      </div>
+      <p class="hint">くろみがWebで最新のClaude課金・利用枠の状況を調べてくるで。特にヘッドレス（このアプリが使う`claude -p`）の別枠課金の行方をチェックするわ。</p>
+      <div id="news-body" class="md-body">
+        <button id="news-check" class="primary">🔍 今すぐ最新情報を調べる</button>
+      </div>
     </div>
   </div>
 

@@ -43,6 +43,7 @@ tags: [tag1, tag2]
 - 「🔄 プロファイル更新」: feedback_logをclaudeでprofile.mdに焼き込み（前版は.bak退避、ログはクリア）
 - プロファイル原本: デスクトップの `takataka_profile_1.md` から2026-07-18にコピー。以後は `~/.claude/kuromi-post/profile.md` がマスター
 - モデル/エフォート設定は `~/.claude/kuromi-post/config.json`（`{"model": "...", "effort": "..."}`）。call_claude と weekly_post.py が読んで `--model` / `--effort` を付与。空文字ならフラグ省略（CLIデフォルト）。UIは⚙️設定と相談画面の両方から変更可
+- 「📰 課金・使用量の最新情報」（⚙️設定内）: `check_billing_news` が `call_claude_ext(prompt, ["--allowedTools", "WebSearch"])` でWeb検索付きclaudeを呼び、ヘッドレス（claude -p）の別枠課金の最新状況を調べて表示する。call_claude_ext は追加フラグを渡せる汎用版
 
 ## ビルド
 

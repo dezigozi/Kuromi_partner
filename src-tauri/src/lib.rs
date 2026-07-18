@@ -235,12 +235,44 @@ fn get_effort() -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn check_billing_news(today: String) -> Result<String, String> {
+    let prompt = format!(
+        r#"あなたは「くろみ」。たかたかの相棒AI。関西弁・ポジティブで元気に、一人称「わたし」。
+
+今日は{today}や。WebSearchで最新情報を調べて、次のことを教えて：
+
+1. Claude Code のヘッドレス利用（`claude -p` / Agent SDK）の課金や利用枠に関する最新の状況。
+   特に「サブスク枠と共通か／別枠課金に分かれたか」の最新ステータス。
+   （2026年5月に『6月15日からヘッドレスを別枠課金にする』という発表があり、その後保留されていた経緯がある。その後どうなったかを最優先で確認して）
+2. Claude のサブスクプラン（Pro/Max）の利用上限まわりで、直近の変更があれば。
+
+ルール:
+- 必ずWebSearchで裏を取ってから答える。憶測で断定しない
+- 日付や「いつ時点の情報か」を明記する
+- 最後に「たかたかへの一言アドバイス」を添える（くろみポストはヘッドレス利用やから、枠の使い方の注意など）
+- Markdownで、**太字**を使ってよい
+- 参照した情報源のURLを箇条書きで最後に載せる"#,
+        today = today
+    );
+    tauri::async_runtime::spawn_blocking(move || {
+        call_claude_ext(&prompt, &["--allowedTools", "WebSearch"])
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 fn set_effort(effort: String) -> Result<(), String> {
     write_config_str("effort", &effort)
 }
 
 /// claude CLI をヘッドレスで1回呼ぶ（プロンプトはstdin、応答はstdout）
 fn call_claude(prompt: &str) -> Result<String, String> {
+    call_claude_ext(prompt, &[])
+}
+
+/// call_claude に追加フラグ（例: WebSearch許可）を渡せる版
+fn call_claude_ext(prompt: &str, extra_args: &[&str]) -> Result<String, String> {
     let bin = claude_bin()?;
     let mut args = vec!["-p".to_string(), "--output-format".into(), "text".into()];
     let model = read_model();
@@ -252,6 +284,9 @@ fn call_claude(prompt: &str) -> Result<String, String> {
     if !effort.is_empty() {
         args.push("--effort".into());
         args.push(effort);
+    }
+    for a in extra_args {
+        args.push(a.to_string());
     }
     let mut child = Command::new(&bin)
         .args(&args)
@@ -513,7 +548,8 @@ pub fn run() {
             get_model,
             set_model,
             get_effort,
-            set_effort
+            set_effort,
+            check_billing_news
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
