@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>くろみポスト</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="titlebar" data-tauri-drag-region>
+    <div class="app-title" data-tauri-drag-region>📮 くろみポスト</div>
+    <input id="search" type="search" placeholder="検索（タイトル・本文・タグ）" />
+    <button id="add-btn" class="primary">＋ 提案を追加</button>
+  </header>
+
+  <div id="layout">
+    <aside id="sidebar">
+      <div class="side-section">
+        <div class="side-heading">カテゴリ</div>
+        <nav id="cat-list"></nav>
+      </div>
+      <div class="side-section">
+        <div class="side-heading">ステータス</div>
+        <div id="status-chips"></div>
+      </div>
+      <div class="side-section side-bottom">
+        <button id="memory-btn" class="ghost">🧠 くろみのメモリ</button>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="cards"></div>
+      <div id="empty" class="hidden">
+        <div class="empty-emoji">📭</div>
+        <p>まだ提案が届いてへんで〜<br>くろみに「ポストに入れといて」って言うてな！</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- 詳細モーダル -->
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="detail-cat" class="cat-badge"></span>
+        <button class="close-btn" data-close>×</button>
+      </div>
+      <h2 id="detail-title"></h2>
+      <div id="detail-meta"></div>
+      <div id="detail-body" class="md-body"></div>
+      <div class="status-row" id="detail-status-row"></div>
+      <div class="modal-actions">
+        <button id="delete-btn" class="danger ghost">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 追加モーダル -->
+  <div id="add-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>提案を追加</h2>
+        <button class="close-btn" data-close>×</button>
+      </div>
+      <label>タイトル<input id="f-title" type="text" placeholder="例）アンデッドアンラック" /></label>
+      <label>カテゴリ<select id="f-category"></select></label>
+      <label>出どころ<input id="f-source" type="text" placeholder="例）claude.ai 供給便" value="claude.ai 供給便" /></label>
+      <label>タグ（カンマ区切り）<input id="f-tags" type="text" placeholder="例）バトル, 伏線回収" /></label>
+      <label>内容（くろみの提案文をそのまま貼ってOK）<textarea id="f-body" rows="8"></textarea></label>
+      <div class="modal-actions">
+        <button id="save-btn" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メモリモーダル -->
+  <div id="memory-modal" class="modal hidden">
+    <div class="modal-box wide">
+      <div class="modal-head">
+        <h2>🧠 くろみのメモリ</h2>
+        <button class="close-btn" data-close>×</button>
+      </div>
+      <p class="hint">くろみ（Claude Code）が覚えてることの一覧やで。編集はくろみに頼んでな。</p>
+      <div id="memory-list"></div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
