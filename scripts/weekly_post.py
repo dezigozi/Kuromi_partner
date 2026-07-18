@@ -11,7 +11,9 @@ from datetime import date
 from pathlib import Path
 
 HOME = Path.home()
-DATA = HOME / ".claude/kuromi-post"
+# iCloud Drive が有効ならそこを使う（アプリ本体と揃える／iPhoneからも見える）。無ければ従来先。
+_ICLOUD = HOME / "Library/Mobile Documents/com~apple~CloudDocs"
+DATA = (_ICLOUD / "kuromi-post") if _ICLOUD.is_dir() else (HOME / ".claude/kuromi-post")
 PROPOSALS = DATA / "proposals"
 LOG = DATA / "weekly.log"
 CLAUDE = HOME / ".local/bin/claude"

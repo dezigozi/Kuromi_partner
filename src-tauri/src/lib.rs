@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -24,9 +24,66 @@ pub struct MemoryNote {
     pub body: String,
 }
 
-fn proposals_dir() -> Result<PathBuf, String> {
+// 従来の保存先（フォールバック兼バックアップ）
+fn legacy_root() -> Result<PathBuf, String> {
     let home = dirs::home_dir().ok_or("home dir not found")?;
-    let dir = home.join(".claude/kuromi-post/proposals");
+    Ok(home.join(".claude/kuromi-post"))
+}
+
+// データ保存のルート。iCloud Drive が有効ならそこを使い（iPhoneのファイルアプリからも見える）、
+// 無ければ従来の ~/.claude/kuromi-post にフォールバックする。
+fn kuromi_root() -> Result<PathBuf, String> {
+    let home = dirs::home_dir().ok_or("home dir not found")?;
+    let icloud_base = home.join("Library/Mobile Documents/com~apple~CloudDocs");
+    let dir = if icloud_base.is_dir() {
+        icloud_base.join("kuromi-post")
+    } else {
+        home.join(".claude/kuromi-post")
+    };
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+// 既存ファイルは上書きせず、再帰的にコピーする
+fn copy_dir_if_absent(from: &Path, to: &Path) {
+    let entries = match fs::read_dir(from) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    let _ = fs::create_dir_all(to);
+    for entry in entries.flatten() {
+        let src = entry.path();
+        let dst = to.join(entry.file_name());
+        if src.is_dir() {
+            copy_dir_if_absent(&src, &dst);
+        } else if !dst.exists() {
+            let _ = fs::copy(&src, &dst);
+        }
+    }
+}
+
+// 旧保存先（~/.claude/kuromi-post）から現保存先（iCloud）へ一度だけコピーする。
+// 既存ファイルは上書きしない。移行後もオリジナルはバックアップとして残す。
+fn migrate_legacy_data() {
+    let (root, legacy) = match (kuromi_root(), legacy_root()) {
+        (Ok(r), Ok(l)) => (r, l),
+        _ => return,
+    };
+    if root == legacy {
+        return; // iCloud未使用（フォールバック中）なら移行不要
+    }
+    let marker = root.join(".migrated");
+    if marker.exists() {
+        return;
+    }
+    if legacy.is_dir() {
+        copy_dir_if_absent(&legacy, &root);
+    }
+    let _ = fs::write(&marker, "");
+}
+
+fn proposals_dir() -> Result<PathBuf, String> {
+    let dir = kuromi_root()?.join("proposals");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
@@ -167,10 +224,7 @@ fn delete_proposal(id: String) -> Result<(), String> {
 }
 
 fn data_root() -> Result<PathBuf, String> {
-    let home = dirs::home_dir().ok_or("home dir not found")?;
-    let dir = home.join(".claude/kuromi-post");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir)
+    kuromi_root()
 }
 
 fn claude_bin() -> Result<PathBuf, String> {
@@ -623,6 +677,7 @@ fn restart_app(app: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    migrate_legacy_data();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             list_proposals,
