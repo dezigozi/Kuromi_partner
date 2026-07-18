@@ -42,7 +42,11 @@ tags: [tag1, tag2]
 - ステータス変更のたびに `~/.claude/kuromi-post/feedback_log.md` へ自動追記
 - 「🔄 プロファイル更新」: feedback_logをclaudeでprofile.mdに焼き込み（前版は.bak退避、ログはクリア）
 - プロファイル原本: デスクトップの `takataka_profile_1.md` から2026-07-18にコピー。以後は `~/.claude/kuromi-post/profile.md` がマスター
-- モデル/エフォート設定は `~/.claude/kuromi-post/config.json`（`{"model": "...", "effort": "..."}`）。call_claude と weekly_post.py が読んで `--model` / `--effort` を付与。空文字ならフラグ省略（CLIデフォルト）。UIは⚙️設定と相談画面の両方から変更可
+- 設定は `~/.claude/kuromi-post/config.json`（`{"backend": "...", "model": "...", "effort": "..."}`）
+  - **backend**: 空/`claude`=`claude -p`、`codex`=ChatGPT.app内蔵Codex（`/Applications/ChatGPT.app/Contents/Resources/codex exec -o <file> -`）。`call_ai()` が振り分け。Codex時はmodel/effortは無視（UIでも薄く無効化）
+  - **model/effort**: Claude時のみ有効。空ならフラグ省略（CLIデフォルト）
+  - 生成系（ask_kuromi / update_profile / weekly_post.py）は backend に従う。**check_billing_news だけは常にClaude+WebSearch固定**（Codexのweb検索の確実性を担保できないため）
+  - UIは⚙️設定（エンジン/モデル/エフォート）と相談画面から変更可
 - 「📰 課金・使用量の最新情報」（⚙️設定内）: `check_billing_news` が `call_claude_ext(prompt, ["--allowedTools", "WebSearch"])` でWeb検索付きclaudeを呼び、ヘッドレス（claude -p）の別枠課金の最新状況を調べて表示する。call_claude_ext は追加フラグを渡せる汎用版
 
 ## ビルド

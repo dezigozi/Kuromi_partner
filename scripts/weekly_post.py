@@ -15,6 +15,7 @@ DATA = HOME / ".claude/kuromi-post"
 PROPOSALS = DATA / "proposals"
 LOG = DATA / "weekly.log"
 CLAUDE = HOME / ".local/bin/claude"
+CODEX = Path("/Applications/ChatGPT.app/Contents/Resources/codex")
 COUNT = 3
 
 MARK_START = "<<<PROPOSALS"
@@ -24,6 +25,27 @@ MARK_END = "PROPOSALS>>>"
 def log(msg: str) -> None:
     with LOG.open("a") as f:
         f.write(f"{date.today().isoformat()} {msg}\n")
+
+
+def run_ai(prompt: str, backend: str, model: str, effort: str) -> str:
+    """設定のバックエンドで claude か codex を呼んで最終応答テキストを返す。
+    失敗時は RuntimeError、タイムアウトは TimeoutExpired を送出する。"""
+    if backend == "codex":
+        out_file = DATA / "codex_weekly_out.txt"
+        args = [str(CODEX), "exec", "--skip-git-repo-check", "-o", str(out_file), "-"]
+        r = subprocess.run(args, input=prompt, capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            raise RuntimeError(f"codex: {r.stderr[:200]}")
+        return out_file.read_text(encoding="utf-8", errors="ignore")
+    args = [str(CLAUDE), "-p", "--output-format", "text"]
+    if model:
+        args += ["--model", model]
+    if effort:
+        args += ["--effort", effort]
+    r = subprocess.run(args, input=prompt, capture_output=True, text=True, timeout=600)
+    if r.returncode != 0:
+        raise RuntimeError(f"claude: {r.stderr[:200]}")
+    return r.stdout
 
 
 def frontmatter_value(text: str, key: str) -> str:
@@ -75,34 +97,26 @@ def main() -> int:
 {digest()}
 """
 
-    model, effort = "", ""
+    model, effort, backend = "", "", ""
     try:
         cfg = json.loads((DATA / "config.json").read_text())
         model = cfg.get("model", "")
         effort = cfg.get("effort", "")
+        backend = cfg.get("backend", "")
     except (OSError, json.JSONDecodeError):
         pass
-    claude_args = [str(CLAUDE), "-p", "--output-format", "text"]
-    if model:
-        claude_args += ["--model", model]
-    if effort:
-        claude_args += ["--effort", effort]
 
     items = None
     for attempt in range(2):
         try:
-            out = subprocess.run(
-                claude_args,
-                input=prompt, capture_output=True, text=True, timeout=600,
-            )
+            raw = run_ai(prompt, backend, model, effort)
         except subprocess.TimeoutExpired:
-            log("ERROR: claude CLI timeout")
+            log("ERROR: AI CLI timeout")
             continue
-        if out.returncode != 0:
-            log(f"ERROR: claude CLI failed: {out.stderr[:200]}")
+        except RuntimeError as ex:
+            log(f"ERROR: AI CLI failed: {ex}")
             continue
 
-        raw = out.stdout
         s, e = raw.find(MARK_START), raw.rfind(MARK_END)
         if s < 0 or e <= s:
             log(f"ERROR: no proposal block (attempt {attempt + 1}): {raw[:150]}")

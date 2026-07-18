@@ -20,7 +20,13 @@
         <div class="menu-divider"></div>
         <button id="news-btn">📰 課金・使用量の最新情報</button>
         <div class="menu-divider"></div>
-        <label class="menu-label">🤖 くろみの頭脳（モデル）
+        <label class="menu-label">⚙️ くろみのエンジン
+          <select id="backend-select">
+            <option value="">Claude（claude -p）</option>
+            <option value="codex">ChatGPT（Codex）</option>
+          </select>
+        </label>
+        <label class="menu-label" id="model-label">🤖 くろみの頭脳（モデル）
           <select id="model-select">
             <option value="opus">オーパス（Opus 4.8）</option>
             <option value="">デフォルト（Claude Code設定）</option>
@@ -28,7 +34,7 @@
             <option value="haiku">ハイク（軽い）</option>
           </select>
         </label>
-        <label class="menu-label">💪 がんばり度（エフォート）
+        <label class="menu-label" id="effort-label">💪 がんばり度（エフォート）
           <select id="effort-select">
             <option value="">デフォルト（モデル標準）</option>
             <option value="low">low（速い・軽い）</option>

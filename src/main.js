@@ -345,6 +345,29 @@ document.querySelectorAll("#settings-menu button").forEach((b) => {
   b.addEventListener("click", () => $("#settings-menu").classList.add("hidden"));
 });
 
+// ── エンジン（バックエンド）切り替え ──────────────────────────
+function reflectBackend(b) {
+  const isCodex = b === "codex";
+  // Codexはモデル/エフォート指定が効かへんので薄く見せる
+  $("#model-label").style.opacity = isCodex ? "0.4" : "1";
+  $("#effort-label").style.opacity = isCodex ? "0.4" : "1";
+  $("#model-select").disabled = isCodex;
+  $("#effort-select").disabled = isCodex;
+  $("#ask-model").disabled = isCodex;
+}
+async function loadBackend() {
+  try {
+    const b = await invoke("get_backend");
+    $("#backend-select").value = b;
+    reflectBackend(b);
+  } catch {}
+}
+$("#backend-select").onchange = async (e) => {
+  await invoke("set_backend", { backend: e.target.value });
+  reflectBackend(e.target.value);
+};
+loadBackend();
+
 // ── モデル切り替え ──────────────────────────
 const askModelSel = $("#ask-model");
 askModelSel.innerHTML = $("#model-select").innerHTML;

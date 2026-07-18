@@ -318,6 +318,89 @@ fn call_claude_ext(prompt: &str, extra_args: &[&str]) -> Result<String, String> 
     Ok(text)
 }
 
+fn read_backend() -> String {
+    read_config_str("backend")
+}
+
+fn codex_bin() -> Result<PathBuf, String> {
+    for cand in [
+        PathBuf::from("/Applications/ChatGPT.app/Contents/Resources/codex"),
+        dirs::home_dir().unwrap_or_default().join(".local/bin/codex"),
+        PathBuf::from("/opt/homebrew/bin/codex"),
+        PathBuf::from("/usr/local/bin/codex"),
+    ] {
+        if cand.exists() {
+            return Ok(cand);
+        }
+    }
+    Err("Codex CLI（ChatGPT.app）が見つかりませんでした".into())
+}
+
+/// Codex CLI（ChatGPT.app内蔵）をヘッドレスで1回呼ぶ。
+/// stdoutは思考ログ混じりなので、最終応答は -o でファイルに書かせて読む。
+fn call_codex(prompt: &str) -> Result<String, String> {
+    let bin = codex_bin()?;
+    let out_path =
+        std::env::temp_dir().join(format!("kuromi_codex_{}.txt", std::process::id()));
+    let mut child = Command::new(&bin)
+        .args([
+            "exec",
+            "--skip-git-repo-check",
+            "-o",
+            out_path.to_str().unwrap(),
+            "-",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Codex CLIの起動に失敗: {e}"))?;
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(prompt.as_bytes())
+        .map_err(|e| format!("Codex CLIへの入力に失敗: {e}"))?;
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("Codex CLIの実行に失敗: {e}"))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "Codex CLIが失敗しました: {}",
+            err.chars().take(300).collect::<String>()
+        ));
+    }
+    let text = std::fs::read_to_string(&out_path)
+        .map_err(|e| format!("Codexの応答読み取りに失敗: {e}"))?
+        .trim()
+        .to_string();
+    let _ = std::fs::remove_file(&out_path);
+    if text.is_empty() {
+        return Err("Codexの応答が空でした".into());
+    }
+    Ok(text)
+}
+
+/// バックエンド設定に応じて claude か codex に振り分ける（通常の生成用）
+fn call_ai(prompt: &str) -> Result<String, String> {
+    if read_backend() == "codex" {
+        call_codex(prompt)
+    } else {
+        call_claude(prompt)
+    }
+}
+
+#[tauri::command]
+fn get_backend() -> Result<String, String> {
+    Ok(read_backend())
+}
+
+#[tauri::command]
+fn set_backend(backend: String) -> Result<(), String> {
+    write_config_str("backend", &backend)
+}
+
 fn read_profile() -> String {
     data_root()
         .ok()
@@ -410,7 +493,7 @@ async fn ask_kuromi(input: String, today: String) -> Result<AskResult, String> {
         input = input
     );
 
-    let raw = tauri::async_runtime::spawn_blocking(move || call_claude(&prompt))
+    let raw = tauri::async_runtime::spawn_blocking(move || call_ai(&prompt))
         .await
         .map_err(|e| e.to_string())??;
 
@@ -481,7 +564,7 @@ async fn update_profile(today: String) -> Result<String, String> {
 ## 選別フィードバックログ
 {log}"#
     );
-    let updated = tauri::async_runtime::spawn_blocking(move || call_claude(&prompt))
+    let updated = tauri::async_runtime::spawn_blocking(move || call_ai(&prompt))
         .await
         .map_err(|e| e.to_string())??;
     if updated.len() < profile.len() / 2 {
@@ -549,7 +632,9 @@ pub fn run() {
             set_model,
             get_effort,
             set_effort,
-            check_billing_news
+            check_billing_news,
+            get_backend,
+            set_backend
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
