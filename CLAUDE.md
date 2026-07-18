@@ -49,3 +49,12 @@ npm run tauri build   # → src-tauri/target/release/bundle/macos/くろみポ�
 ```
 
 アイコン再生成: `rsvg-convert -w 1024 -h 1024 art/icon.svg -o art/icon.png && npx tauri icon art/icon.png`
+
+⚠️ フロント（src/）だけ変更したときは `touch src-tauri/src/lib.rs` してからビルドすること。
+tauriの資産埋め込みがRust再コンパイルなしだと更新されず、古い画面のままになる。
+
+## くろみちゃん（キャラクター）
+
+- デザイン出典: claude.ai/design のハンドオフ（`~/Downloads/untitled/project/Kuromi.dc.html`）を `kuromiMarkup()`（main.js）にSVG移植
+- ダッシュボード: 画面上部を左右にちょこちょこお散歩（`#walk-kuromi`、rAFで移動・ときどき立ち止まってふわふわ・クリックで相談が開く）
+- 相談モーダル: 吹き出しでやりとり。考え中=揺れる（.thinking）、回答到着=口パク（.talking、4秒）

@@ -82,8 +82,11 @@
         <h2>💬 くろみに相談</h2>
         <button class="close-btn" data-close>×</button>
       </div>
-      <p class="hint">記事を貼ったり、質問したりしてな。プロファイルと選別履歴を踏まえて答えるで。提案が出たら自動でポストに投函されるわ📮</p>
-      <textarea id="ask-input" rows="7" placeholder="例）このニュース記事、たかたか的にどう活かせる？（記事本文ペースト）&#10;例）今週末ひなちゃんと行ける関東の穴場ある？"></textarea>
+      <div id="ask-kuromi-row">
+        <div id="ask-kuromi" class="kuromi-holder"></div>
+        <div id="ask-bubble" class="bubble">なんでも聞いてな！記事貼ってくれてもええで。提案が出たら自動でポストに投函するわ📮</div>
+      </div>
+      <textarea id="ask-input" rows="6" placeholder="例）このニュース記事、たかたか的にどう活かせる？（記事本文ペースト）&#10;例）今週末ひなちゃんと行ける関東の穴場ある？"></textarea>
       <div class="modal-actions">
         <span id="ask-status" class="hint"></span>
         <button id="ask-send" class="primary">くろみに聞く</button>
