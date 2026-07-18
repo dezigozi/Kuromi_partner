@@ -11,6 +11,14 @@
     <div class="app-title" data-tauri-drag-region>📮 くろみポスト</div>
     <input id="search" type="search" placeholder="検索（タイトル・本文・タグ）" />
     <button id="add-btn" class="primary">＋ 提案を追加</button>
+    <div id="settings-wrap">
+      <button id="settings-btn" class="ghost" title="設定">⚙️</button>
+      <div id="settings-menu" class="hidden">
+        <button id="profile-btn">📇 プロファイル</button>
+        <button id="profile-update-btn">🔄 プロファイル更新</button>
+        <button id="memory-btn">🧠 くろみのメモリ</button>
+      </div>
+    </div>
   </header>
 
   <div id="layout">
@@ -25,9 +33,6 @@
       </div>
       <div class="side-section side-bottom">
         <button id="ask-btn" class="primary side-btn">💬 くろみに相談</button>
-        <button id="profile-btn" class="ghost side-btn">📇 プロファイル</button>
-        <button id="profile-update-btn" class="ghost side-btn">🔄 プロファイル更新</button>
-        <button id="memory-btn" class="ghost side-btn">🧠 くろみのメモリ</button>
       </div>
     </aside>
 

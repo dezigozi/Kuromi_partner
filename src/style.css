@@ -63,6 +63,35 @@ button.primary { background: var(--accent); color: #fff; font-weight: 600; }
 button.ghost { background: transparent; border: 1px solid rgba(139, 92, 246, 0.3); }
 button.danger { color: #d33; border-color: rgba(220, 60, 60, 0.35); }
 
+/* ── 設定メニュー ───────────────── */
+#settings-wrap { position: relative; }
+#settings-btn { font-size: 16px; padding: 7px 11px; }
+#settings-menu {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 12px 32px rgba(60, 40, 110, 0.2);
+}
+#settings-menu button {
+  text-align: left;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+#settings-menu button:hover { background: var(--accent-soft); }
+
 /* ── レイアウト ───────────────── */
 #layout { display: flex; flex: 1; min-height: 0; }
 

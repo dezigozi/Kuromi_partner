@@ -320,6 +320,18 @@ $("#ask-send").onclick = async () => {
   }
 };
 
+// ── 設定メニュー ──────────────────────────
+$("#settings-btn").onclick = (e) => {
+  e.stopPropagation();
+  $("#settings-menu").classList.toggle("hidden");
+};
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#settings-wrap")) $("#settings-menu").classList.add("hidden");
+});
+document.querySelectorAll("#settings-menu button").forEach((b) => {
+  b.addEventListener("click", () => $("#settings-menu").classList.add("hidden"));
+});
+
 // ── プロファイル ──────────────────────────
 $("#profile-btn").onclick = async () => {
   try {
