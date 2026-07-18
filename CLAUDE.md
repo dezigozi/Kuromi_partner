@@ -6,8 +6,11 @@
 
 - フロント: `src/`（index.html / main.js / style.css、ビルドなし直配信）
 - バックエンド: `src-tauri/src/lib.rs`（Rustコマンド5つ: list_proposals / save_proposal / set_status / delete_proposal / list_memories）
-- データ: `~/.claude/kuromi-post/proposals/*.md`（frontmatter付きMarkdown、1提案=1ファイル）
-- くろみのメモリ: `~/.claude/projects/-Users-dezigozigmail-com/memory/*.md` を読み取り専用で表示
+- データ: 保存ルート`kuromi-post/`直下（`proposals/*.md` はfrontmatter付きMarkdown、1提案=1ファイル）
+  - **保存ルートはiCloud優先**: iCloud Driveが有効なら `~/Library/Mobile Documents/com~apple~CloudDocs/kuromi-post/`、無ければ従来の `~/.claude/kuromi-post/` にフォールバック（`kuromi_root()` in lib.rs）。iCloudに置くとiPhoneのファイルアプリからも提案を読める
+  - 初回起動時に旧`~/.claude/kuromi-post/`からiCloudへ一度だけ移行（上書きせずコピー、旧データはバックアップとして残る＝`migrate_legacy_data()`、`.migrated`マーカーで再実行防止）
+  - 以降このドキュメントの `~/.claude/kuromi-post/…`（profile.md / config.json / feedback_log.md 等）は「保存ルート基準」。実体はiCloud有効時はそちらに載る
+- くろみのメモリ: `~/.claude/projects/-Users-dezigozigmail-com/memory/*.md` を読み取り専用で表示（iCloud対象外・ローカルのまま）
 
 ## 提案ファイルの形式
 
