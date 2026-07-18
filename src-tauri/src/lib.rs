@@ -616,6 +616,11 @@ fn list_memories() -> Result<Vec<MemoryNote>, String> {
     Ok(out)
 }
 
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+    app.restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -634,7 +639,8 @@ pub fn run() {
             set_effort,
             check_billing_news,
             get_backend,
-            set_backend
+            set_backend,
+            restart_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

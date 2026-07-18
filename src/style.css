@@ -139,6 +139,8 @@ button.danger { color: #d33; border-color: rgba(220, 60, 60, 0.35); }
 }
 .cat-item:hover { background: rgba(255, 255, 255, 0.55); }
 .cat-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+/* YouTubeロゴ風アイコン（背景は塗らず、アイコンだけ赤） */
+.yt-glyph, .nf-glyph, .mg-glyph { vertical-align: -0.16em; flex: none; }
 .cat-item .count {
   margin-left: auto;
   font-size: 11px;

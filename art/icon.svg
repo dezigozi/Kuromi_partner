@@ -11,22 +11,22 @@
   </defs>
   <!-- 背景（角丸スクワークル風） -->
   <rect x="60" y="60" width="904" height="904" rx="220" fill="url(#bg)"/>
-  <!-- ポスト脚 -->
-  <rect x="472" y="700" width="80" height="180" rx="24" fill="#2e1065"/>
-  <rect x="380" y="850" width="264" height="48" rx="24" fill="#2e1065"/>
-  <!-- ポスト本体 -->
-  <rect x="292" y="260" width="440" height="470" rx="110" fill="url(#post)"/>
-  <!-- 投函口 -->
-  <rect x="352" y="350" width="320" height="56" rx="28" fill="#f5f3ff"/>
-  <!-- 手紙がのぞく -->
-  <g transform="rotate(-8 512 560)">
-    <rect x="392" y="480" width="240" height="160" rx="18" fill="#fff"/>
-    <path d="M392 498 L512 585 L632 498" stroke="#a78bfa" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- ハートの封蝋 -->
-    <circle cx="512" cy="600" r="34" fill="#f472b6"/>
-    <path d="M512 615 l-17 -16 a11 11 0 1 1 17 -12 a11 11 0 1 1 17 12 z" fill="#fff"/>
+  <!-- ポスト本体（足なし・拡大＆中央寄せ：中身の中心(512,444)をキャンバス中心(512,512)へ、1.38倍） -->
+  <g transform="translate(-194.56 -100.72) scale(1.38)">
+    <!-- ポスト本体 -->
+    <rect x="292" y="260" width="440" height="470" rx="110" fill="url(#post)"/>
+    <!-- 投函口 -->
+    <rect x="352" y="350" width="320" height="56" rx="28" fill="#f5f3ff"/>
+    <!-- 手紙がのぞく -->
+    <g transform="rotate(-8 512 560)">
+      <rect x="392" y="480" width="240" height="160" rx="18" fill="#fff"/>
+      <path d="M392 498 L512 585 L632 498" stroke="#a78bfa" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- ハートの封蝋 -->
+      <circle cx="512" cy="600" r="34" fill="#f472b6"/>
+      <path d="M512 615 l-17 -16 a11 11 0 1 1 17 -12 a11 11 0 1 1 17 12 z" fill="#fff"/>
+    </g>
+    <!-- くろみリボン耳（ポスト上部の飾り） -->
+    <path d="M400 268 q-40 -90 20 -110 q50 -14 60 60 z" fill="#2e1065"/>
+    <path d="M624 268 q40 -90 -20 -110 q-50 -14 -60 60 z" fill="#2e1065"/>
   </g>
-  <!-- くろみリボン耳（ポスト上部の飾り） -->
-  <path d="M400 268 q-40 -90 20 -110 q50 -14 60 60 z" fill="#2e1065"/>
-  <path d="M624 268 q40 -90 -20 -110 q-50 -14 -60 60 z" fill="#2e1065"/>
 </svg>

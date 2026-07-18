@@ -58,10 +58,34 @@ function setKuromiMode(holder, mode) {
   if (mode) holder.classList.add(mode);
 }
 
+// YouTubeロゴ風アイコン（赤い角丸＋白い再生三角）。カテゴリのアイコンとして絵文字の代わりに使う
+const YT_GLYPH =
+  '<svg class="yt-glyph" viewBox="0 0 28 20" width="17" height="13" aria-hidden="true">' +
+  '<rect x="0.5" y="0.5" width="27" height="19" rx="5.5" fill="#FF0000"/>' +
+  '<path d="M11 5.5 L20 10 L11 14.5 Z" fill="#fff"/></svg>';
+// Netflixロゴ風アイコン（赤い「N」）。映画・ドラマカテゴリのアイコンに使う
+const NF_GLYPH =
+  '<svg class="nf-glyph" viewBox="0 0 100 104" width="13" height="14" aria-hidden="true">' +
+  '<path d="M4 2 h20 v100 h-20 Z M76 2 h20 v100 h-20 Z M4 2 L24 2 L96 102 L76 102 Z" fill="#E50914"/></svg>';
+// 麦わら帽子アイコン（漫画＝冒険少年漫画の象徴）。漫画カテゴリのアイコンに使う
+const MANGA_GLYPH =
+  '<svg class="mg-glyph" viewBox="0 0 32 24" width="18" height="14" aria-hidden="true">' +
+  '<ellipse cx="16" cy="16.5" rx="14.5" ry="4.6" fill="#F2C14E" stroke="#7a4a1e" stroke-width="1"/>' +
+  '<path d="M5.5 16 Q5 4.5 16 4.5 Q27 4.5 26.5 16 Z" fill="#F2C14E" stroke="#7a4a1e" stroke-width="1" stroke-linejoin="round"/>' +
+  '<path d="M6 14.5 Q16 17.5 26 14.5 L26 12 Q16 15 6 12 Z" fill="#E23B33" stroke="#7a4a1e" stroke-width="0.8" stroke-linejoin="round"/>' +
+  '</svg>';
+function catIcon(cat) {
+  if (cat === "YouTube") return YT_GLYPH;
+  if (cat === "映画・ドラマ") return NF_GLYPH;
+  if (cat === "漫画") return MANGA_GLYPH;
+  return catEmoji(cat);
+}
+
 const CATEGORIES = [
   { key: "全部", emoji: "📮" },
   { key: "漫画", emoji: "📚" },
   { key: "映画・ドラマ", emoji: "🎬" },
+  { key: "YouTube", emoji: "▶️" },
   { key: "本", emoji: "📖" },
   { key: "料理", emoji: "🍳" },
   { key: "おでかけ", emoji: "🚗" },
@@ -126,7 +150,7 @@ function render() {
     ).length;
     const div = document.createElement("div");
     div.className = "cat-item" + (activeCat === c.key ? " active" : "");
-    div.innerHTML = `<span>${c.emoji}</span><span>${c.key}</span><span class="count">${count}</span>`;
+    div.innerHTML = `<span>${catIcon(c.key)}</span><span>${c.key}</span><span class="count">${count}</span>`;
     div.onclick = () => { activeCat = c.key; render(); };
     catList.appendChild(div);
   }
@@ -155,7 +179,7 @@ function render() {
     card.className = "card";
     card.innerHTML = `
       <div class="card-top">
-        <span class="cat-badge">${catEmoji(p.category)} ${esc(p.category)}</span>
+        <span class="cat-badge">${catIcon(p.category)} ${esc(p.category)}</span>
         <span class="card-date">${esc(p.date)}</span>
       </div>
       <div class="card-title">${esc(p.title)}</div>
@@ -182,7 +206,7 @@ function openDetail(id) {
   const p = proposals.find((x) => x.id === id);
   if (!p) return;
   currentId = id;
-  $("#detail-cat").textContent = `${catEmoji(p.category)} ${p.category}`;
+  $("#detail-cat").innerHTML = `${catIcon(p.category)} ${esc(p.category)}`;
   $("#detail-title").textContent = p.title;
   $("#detail-meta").innerHTML = [
     p.date && `📅 ${esc(p.date)}`,
@@ -418,6 +442,16 @@ $("#news-body").addEventListener("click", (e) => {
     runNewsCheck();
   }
 });
+
+// ── アプリ再起動 ──────────────────────────
+$("#restart-btn").onclick = async () => {
+  if (!confirm("くろみポストを再起動する？")) return;
+  try {
+    await invoke("restart_app");
+  } catch (e) {
+    alert("再起動に失敗してもうた…🙏\n" + e);
+  }
+};
 
 // ── プロファイル ──────────────────────────
 $("#profile-btn").onclick = async () => {
