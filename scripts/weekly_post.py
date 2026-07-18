@@ -75,11 +75,20 @@ def main() -> int:
 {digest()}
 """
 
+    model = ""
+    try:
+        model = json.loads((DATA / "config.json").read_text()).get("model", "")
+    except (OSError, json.JSONDecodeError):
+        pass
+    claude_args = [str(CLAUDE), "-p", "--output-format", "text"]
+    if model:
+        claude_args += ["--model", model]
+
     items = None
     for attempt in range(2):
         try:
             out = subprocess.run(
-                [str(CLAUDE), "-p", "--output-format", "text"],
+                claude_args,
                 input=prompt, capture_output=True, text=True, timeout=600,
             )
         except subprocess.TimeoutExpired:
@@ -115,7 +124,7 @@ def main() -> int:
             f"---\n"
             f"title: {title}\n"
             f"category: {it.get('category', 'その他')}\n"
-            f"status: 未着手\n"
+            f"status: 新着\n"
             f"date: {date.today().isoformat()}\n"
             f"source: 週刊くろみ便\n"
             f"tags: [{tags}]\n"

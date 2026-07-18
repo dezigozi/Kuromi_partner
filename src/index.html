@@ -17,6 +17,15 @@
         <button id="profile-btn">📇 プロファイル</button>
         <button id="profile-update-btn">🔄 プロファイル更新</button>
         <button id="memory-btn">🧠 くろみのメモリ</button>
+        <div class="menu-divider"></div>
+        <label class="menu-label">🤖 くろみの頭脳（モデル）
+          <select id="model-select">
+            <option value="opus">オーパス（Opus 4.8）</option>
+            <option value="">デフォルト（Claude Code設定）</option>
+            <option value="sonnet">ソネット（速い）</option>
+            <option value="haiku">ハイク（軽い）</option>
+          </select>
+        </label>
       </div>
     </div>
   </header>
@@ -93,6 +102,7 @@
       </div>
       <textarea id="ask-input" rows="6" placeholder="例）このニュース記事、たかたか的にどう活かせる？（記事本文ペースト）&#10;例）今週末ひなちゃんと行ける関東の穴場ある？"></textarea>
       <div class="modal-actions">
+        <select id="ask-model" title="くろみの頭脳（モデル）"></select>
         <span id="ask-status" class="hint"></span>
         <button id="ask-send" class="primary">くろみに聞く</button>
       </div>

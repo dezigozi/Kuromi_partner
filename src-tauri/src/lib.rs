@@ -188,11 +188,46 @@ fn claude_bin() -> Result<PathBuf, String> {
     Err("claude CLIが見つかりませんでした".into())
 }
 
+fn config_path() -> Result<PathBuf, String> {
+    Ok(data_root()?.join("config.json"))
+}
+
+fn read_model() -> String {
+    config_path()
+        .ok()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get("model").and_then(|m| m.as_str()).map(String::from))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn get_model() -> Result<String, String> {
+    Ok(read_model())
+}
+
+#[tauri::command]
+fn set_model(model: String) -> Result<(), String> {
+    let path = config_path()?;
+    let mut v: serde_json::Value = fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    v["model"] = serde_json::Value::String(model);
+    fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).map_err(|e| e.to_string())
+}
+
 /// claude CLI をヘッドレスで1回呼ぶ（プロンプトはstdin、応答はstdout）
 fn call_claude(prompt: &str) -> Result<String, String> {
     let bin = claude_bin()?;
+    let mut args = vec!["-p".to_string(), "--output-format".into(), "text".into()];
+    let model = read_model();
+    if !model.is_empty() {
+        args.push("--model".into());
+        args.push(model);
+    }
     let mut child = Command::new(&bin)
-        .args(["-p", "--output-format", "text"])
+        .args(&args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -335,7 +370,7 @@ async fn ask_kuromi(input: String, today: String) -> Result<AskResult, String> {
                         id: slugify(&np.title, &today, i),
                         title: np.title.clone(),
                         category: np.category.clone(),
-                        status: "未着手".into(),
+                        status: "新着".into(),
                         date: today.clone(),
                         source: "くろみポスト相談".into(),
                         tags: np.tags.clone(),
@@ -447,7 +482,9 @@ pub fn run() {
             list_memories,
             ask_kuromi,
             get_profile,
-            update_profile
+            update_profile,
+            get_model,
+            set_model
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

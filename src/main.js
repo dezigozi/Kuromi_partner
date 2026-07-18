@@ -69,7 +69,9 @@ const CATEGORIES = [
   { key: "仕事", emoji: "💼" },
   { key: "その他", emoji: "🎁" },
 ];
-const STATUSES = ["未着手", "やってみる", "大好き", "合わんかった"];
+const STATUSES = ["新着", "未着手", "やってみる", "大好き", "合わんかった"];
+const DONE = ["大好き", "合わんかった"];
+const FILTER_CHIPS = ["全部", "新着", "未着手", "やってみる", "✅ 済み"];
 
 let proposals = [];
 let activeCat = "全部";
@@ -94,7 +96,13 @@ function catEmoji(cat) {
 function filtered() {
   return proposals.filter((p) => {
     if (activeCat !== "全部" && p.category !== activeCat) return false;
-    if (activeStatus && p.status !== activeStatus) return false;
+    if (activeStatus === null) {
+      if (DONE.includes(p.status)) return false; // 済みはデフォルト非表示
+    } else if (activeStatus === "✅ 済み") {
+      if (!DONE.includes(p.status)) return false;
+    } else if (p.status !== activeStatus) {
+      return false;
+    }
     if (query) {
       const q = query.toLowerCase();
       const hay = (p.title + " " + p.body + " " + p.tags.join(" ")).toLowerCase();
@@ -108,11 +116,14 @@ function render() {
   // サイドバー：カテゴリ
   const catList = $("#cat-list");
   catList.innerHTML = "";
+  const statusMatch = (p) =>
+    activeStatus === null ? !DONE.includes(p.status)
+    : activeStatus === "✅ 済み" ? DONE.includes(p.status)
+    : p.status === activeStatus;
   for (const c of CATEGORIES) {
-    const count =
-      c.key === "全部"
-        ? proposals.length
-        : proposals.filter((p) => p.category === c.key).length;
+    const count = proposals.filter(
+      (p) => (c.key === "全部" || p.category === c.key) && statusMatch(p)
+    ).length;
     const div = document.createElement("div");
     div.className = "cat-item" + (activeCat === c.key ? " active" : "");
     div.innerHTML = `<span>${c.emoji}</span><span>${c.key}</span><span class="count">${count}</span>`;
@@ -123,11 +134,13 @@ function render() {
   // サイドバー：ステータスチップ
   const chips = $("#status-chips");
   chips.innerHTML = "";
-  for (const s of ["全部", ...STATUSES]) {
+  for (const s of FILTER_CHIPS) {
     const chip = document.createElement("span");
     const isActive = s === "全部" ? activeStatus === null : activeStatus === s;
     chip.className = "chip" + (isActive ? " active" : "");
-    chip.textContent = s;
+    chip.textContent = s === "✅ 済み"
+      ? `✅ 済み（${proposals.filter((p) => DONE.includes(p.status)).length}）`
+      : s;
     chip.onclick = () => { activeStatus = s === "全部" ? null : s; render(); };
     chips.appendChild(chip);
   }
@@ -230,7 +243,7 @@ $("#save-btn").onclick = async () => {
       id,
       title,
       category: $("#f-category").value,
-      status: "未着手",
+      status: "新着",
       date: today,
       source: $("#f-source").value.trim(),
       tags: $("#f-tags").value.split(",").map((t) => t.trim()).filter(Boolean),
@@ -331,6 +344,26 @@ document.addEventListener("click", (e) => {
 document.querySelectorAll("#settings-menu button").forEach((b) => {
   b.addEventListener("click", () => $("#settings-menu").classList.add("hidden"));
 });
+
+// ── モデル切り替え ──────────────────────────
+const askModelSel = $("#ask-model");
+askModelSel.innerHTML = $("#model-select").innerHTML;
+
+async function loadModel() {
+  try {
+    const m = await invoke("get_model");
+    $("#model-select").value = m;
+    askModelSel.value = m;
+  } catch {}
+}
+async function changeModel(m) {
+  await invoke("set_model", { model: m });
+  $("#model-select").value = m;
+  askModelSel.value = m;
+}
+$("#model-select").onchange = (e) => changeModel(e.target.value);
+askModelSel.onchange = (e) => changeModel(e.target.value);
+loadModel();
 
 // ── プロファイル ──────────────────────────
 $("#profile-btn").onclick = async () => {
